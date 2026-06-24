@@ -299,7 +299,9 @@ Ement.el doesn't support encrypted rooms natively, but it can be used transparen
 
 ** 0.18-pre
 
-Nothing new yet.
+*Fixes*
+
++ Rooms muted on the server (e.g. by push rules set in Element or by a bridge) no longer appear in the notifications buffer.  (~ement-notify--room-unread-p~ treated a room whose ~unread-notifications~ slot is absent as unread, because ~(equal 0 nil)~ is nil.)
 
 ** 0.17
 
