@@ -297,8 +297,8 @@ If EVENT's sender is SESSION's user, returns nil."
 According to the room's notification configuration on the server."
   (pcase-let* (((cl-struct ement-room unread-notifications) room)
                ((map notification_count highlight_count) unread-notifications))
-    (not (and (equal 0 notification_count)
-              (equal 0 highlight_count)))))
+    (not (and (zerop (or notification_count 0))
+              (zerop (or highlight_count 0))))))
 
 (defun ement-notify--event-message-p (event _room _session)
   "Return non-nil if EVENT is an \"m.room.message\" event."
