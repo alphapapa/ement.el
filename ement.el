@@ -641,37 +641,42 @@ Runs `ement-sync-callback-hook' with SESSION."
 
 (defun ement--update-room-buffers (session)
   "Insert new events into SESSION's rooms which have buffers.
-To be called in `ement-sync-callback-hook'."
+Also clear the queues of new events for all of SESSION's rooms,
+because they are only useful for rooms which have buffers.  To be
+called in `ement-sync-callback-hook'."
   ;; TODO: Move this to ement-room.el, probably.
-  ;; For now, we primitively iterate over the buffer list to find ones
-  ;; whose mode is `ement-room-mode'.
-  (let* ((buffers (cl-loop for room in (ement-session-rooms session)
-                           for buffer = (map-elt (ement-room-local room) 'buffer)
-                           when (buffer-live-p buffer)
-                           collect buffer)))
-    (dolist (buffer buffers)
-      (with-current-buffer buffer
-        (save-window-excursion
-          ;; NOTE: When the buffer has a window, it must be the selected one
-          ;; while calling event-insertion functions.  I don't know if this is
-          ;; due to a bug in EWOC or if I just misunderstand something, but
-          ;; without doing this, events may be inserted at the wrong place.
-          (when-let ((buffer-window (get-buffer-window buffer)))
-            (select-window buffer-window))
-          (cl-assert ement-room)
-          (when (ement-room-ephemeral ement-room)
-            ;; Ephemeral events.
-            (ement-room--process-events (ement-room-ephemeral ement-room))
-            (setf (ement-room-ephemeral ement-room) nil))
-          (when-let ((new-events (alist-get 'new-events (ement-room-local ement-room))))
-            ;; HACK: Process these events in reverse order, so that later events (like reactions)
-            ;; which refer to earlier events can find them.  (Not sure if still necessary.)
-            (ement-room--process-events (reverse new-events))
-            (setf (alist-get 'new-events (ement-room-local ement-room)) nil))
-          (when-let ((new-events (alist-get 'new-account-data-events (ement-room-local ement-room))))
-            ;; Account data events.  Do this last so, e.g. read markers can refer to message events we've seen.
-            (ement-room--process-events new-events)
-            (setf (alist-get 'new-account-data-events (ement-room-local ement-room)) nil)))))))
+  (dolist (room (ement-session-rooms session))
+    (let ((buffer (map-elt (ement-room-local room) 'buffer)))
+      (when (buffer-live-p buffer)
+        (with-current-buffer buffer
+          (save-window-excursion
+            ;; NOTE: When the buffer has a window, it must be the selected one
+            ;; while calling event-insertion functions.  I don't know if this is
+            ;; due to a bug in EWOC or if I just misunderstand something, but
+            ;; without doing this, events may be inserted at the wrong place.
+            (when-let ((buffer-window (get-buffer-window buffer)))
+              (select-window buffer-window))
+            (cl-assert ement-room)
+            (when (ement-room-ephemeral ement-room)
+              ;; Ephemeral events.
+              (ement-room--process-events (ement-room-ephemeral ement-room)))
+            (when-let ((new-events (alist-get 'new-events (ement-room-local ement-room))))
+              ;; HACK: Process these events in reverse order, so that later events (like reactions)
+              ;; which refer to earlier events can find them.  (Not sure if still necessary.)
+              (ement-room--process-events (reverse new-events)))
+            (when-let ((new-events (alist-get 'new-account-data-events (ement-room-local ement-room))))
+              ;; Account data events.  Do this last so, e.g. read markers can refer to message events we've seen.
+              (ement-room--process-events new-events)))))
+      ;; Clear the queued events for all rooms, not only ones with buffers, because
+      ;; these queues are only useful for updating room buffers (when a buffer is
+      ;; made for a room, the queues are cleared, and the events in the buffer come
+      ;; from the room's timeline and state slots; and the ephemeral events, like
+      ;; typing notifications and read receipts, are already processed in
+      ;; `ement--push-joined-room-events').  Were they not cleared, they would
+      ;; accumulate in bufferless rooms for the life of the session.
+      (setf (ement-room-ephemeral room) nil
+            (alist-get 'new-events (ement-room-local room)) nil
+            (alist-get 'new-account-data-events (ement-room-local room)) nil))))
 
 (cl-defun ement--push-joined-room-events (session joined-room &optional (status 'join))
   "Push events for JOINED-ROOM into that room in SESSION.

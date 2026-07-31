@@ -299,7 +299,9 @@ Ement.el doesn't support encrypted rooms natively, but it can be used transparen
 
 ** 0.18-pre
 
-Nothing new yet.
+*Fixes*
+
++ Ephemeral events (typing notifications, read receipts) and queued new events no longer accumulate unboundedly in rooms that have no buffer.
 
 ** 0.17
 
