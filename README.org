@@ -299,7 +299,9 @@ Ement.el doesn't support encrypted rooms natively, but it can be used transparen
 
 ** 0.18-pre
 
-Nothing new yet.
+*Fixes*
+
++ Macro ~ement-debug~ no longer evaluates its arguments when debugging is disabled.  (It expanded to a call to ~ignore~, which, being an ordinary function, still evaluated the arguments at runtime; some call sites format event data in their arguments, which was needlessly expensive.)
 
 ** 0.17
 

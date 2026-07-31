@@ -47,7 +47,7 @@
 The warning automatically includes the name of the containing
 function, and it is only displayed if `warning-minimum-log-level'
 is `:debug' at expansion time (otherwise the macro expands to a
-call to `ignore' with ARGS and is eliminated by the
+form which does not evaluate ARGS and is eliminated by the
 byte-compiler).  When debugging, the form also returns nil so,
 e.g. it may be used in a conditional in place of nil.
 
@@ -99,7 +99,14 @@ keywords are supported:
                                      return (make-symbol (format "%s [interpreted]" fn))))))
            (display-warning fn-name (format ,string ,@args) ,level ,buffer)
            nil)
-      `(ignore ,@args))))
+      ;; Debugging disabled: expand to a dead-code form which returns nil.  Unlike
+      ;; expanding to a call to `ignore', this prevents ARGS from being evaluated at
+      ;; runtime (`ignore' is an ordinary function, so its arguments are evaluated even
+      ;; in byte-compiled code, which could be expensive, e.g. when formatting event
+      ;; data passed to this macro).  Wrapping ARGS in the dead branch still counts as
+      ;; a use of any variables therein, preventing unused-variable warnings from the
+      ;; byte-compiler, and the byte-optimizer eliminates the form entirely.
+      `(if nil (progn ,@args)))))
 
 ;;;; Macros
 
