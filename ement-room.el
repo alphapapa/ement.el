@@ -121,6 +121,7 @@ Should be used to, e.g. propagate variables to the minibuffer.")
 Used to, e.g. call `ement-room-compose-org'.")
 
 (declare-function ement-room-list "ement-room-list.el")
+(declare-function ement-search "ement-search")
 (declare-function ement-notify-switch-to-mentions-buffer "ement-notify")
 (declare-function ement-notify-switch-to-notifications-buffer "ement-notify")
 
@@ -204,6 +205,7 @@ keymap directly the issue may be visible.")
 
     ;; Room
     (define-key map (kbd "M-s o") #'ement-room-occur)
+    (define-key map (kbd "M-s s") #'ement-search)
     (define-key map (kbd "r d") #'ement-describe-room)
     (define-key map (kbd "r m") #'ement-list-members)
     (define-key map (kbd "r t") #'ement-room-set-topic)
@@ -5867,6 +5869,7 @@ For use in `completion-at-point-functions'."
   [:pad-keys t
              ["Room"
               ("M-s o" "Occur search in room" ement-room-occur)
+              ("M-s s" "Search all rooms" ement-search)
               ("r d" "Describe room" ement-describe-room)
               ("r m" "List members" ement-list-members)
               ("r t" "Set topic" ement-room-set-topic)

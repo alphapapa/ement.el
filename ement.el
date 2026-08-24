@@ -62,6 +62,7 @@
 (require 'ement-room)
 (require 'ement-notifications)
 (require 'ement-notify)
+(require 'ement-search)
 
 ;;;; Variables
 

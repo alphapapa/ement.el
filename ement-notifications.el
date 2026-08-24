@@ -60,6 +60,7 @@ is passed through `ement--make-event'."
 ;;;; Variables
 
 (declare-function ement-room-list "ement-room-list")
+(declare-function ement-search "ement-search")
 (defvar ement-notifications-mode-map
   (let ((map (make-sparse-keymap)))
     (define-key map (kbd "<return>") #'ement-notifications-jump)
@@ -69,6 +70,7 @@ is passed through `ement--make-event'."
     (define-key map (kbd "M-g M-l") #'ement-room-list)
     (define-key map (kbd "M-g M-m") #'ement-notify-switch-to-mentions-buffer)
     (define-key map (kbd "M-g M-n") #'ement-notify-switch-to-notifications-buffer)
+    (define-key map (kbd "M-s s") #'ement-search)
     (define-key map [remap scroll-down-command] #'ement-notifications-scroll-down-command)
     (define-key map [remap mwheel-scroll] #'ement-notifications-mwheel-scroll)
     (make-composed-keymap (list map) 'view-mode-map))
