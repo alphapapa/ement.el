@@ -27,6 +27,7 @@
 (require 'map)
 
 (require 'ement-lib)
+(require 'ement-search)
 
 ;;;; Tests
 
@@ -52,6 +53,21 @@
                    "Hello, <a href=\"https://matrix.to/#/@foo:matrix.org\">foo</a>."))
     (should (equal (ement--format-body-mentions "Hello, @foo:matrix.org, how are you?" room)
                    "Hello, <a href=\"https://matrix.to/#/@foo:matrix.org\">foo</a>, how are you?"))))
+
+(ert-deftest ement-search--data ()
+  (let ((plain (map-nested-elt (json-parse-string (ement-search--data "hello" nil nil)
+                                                  :object-type 'alist)
+                               '(search_categories room_events)))
+        (limited (map-nested-elt (json-parse-string
+                                  (ement-search--data "hi" '("!a:example.org") "28")
+                                  :object-type 'alist)
+                                 '(search_categories room_events))))
+    (should (equal "hello" (map-elt plain 'search_term)))
+    (should (equal "recent" (map-elt plain 'order_by)))
+    (should-not (map-elt plain 'filter))
+    (should-not (map-elt plain 'next_batch))
+    (should (equal ["!a:example.org"] (map-nested-elt limited '(filter rooms))))
+    (should (equal "28" (map-elt limited 'next_batch)))))
 
 (provide 'ement-tests)
 

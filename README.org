@@ -141,6 +141,7 @@ Ement.el is intended to be installed with Emacs's package system, which will ens
    - ~ement-room-send-image~ to send an image.
    - ~ement-room-set-topic~ to set a room's topic.
    - ~ement-room-occur~ to search in a room's known events.
+   - ~ement-search~ to search all joined rooms' messages on the server.
    - ~ement-room-override-name~ to override a room's display name.
    - ~ement-ignore-user~ to ignore a user (or with interactive prefix, un-ignore).
    - ~ement-room-set-message-format~ to set a room's message format buffer-locally.
@@ -215,6 +216,7 @@ Note that if global minor mode ~ement-room-self-insert-mode~ is enabled (by defa
 *Room*
 
 + Occur search in room: ~M-s o~
++ Search all rooms on the server: ~M-s s~
 + List members: ~r m~
 + Set topic: ~r t~
 + Set message format: ~r f~
@@ -253,6 +255,13 @@ Note that if global minor mode ~ement-room-self-insert-mode~ is enabled (by defa
 + Move between events: ~TAB~ / ~<backtab>~
 + Go to event at point in its room buffer: ~RET~
 + Write reply to event at point (shows the event in its room while writing): ~S-<return>~
+
+*** Search buffers
+
++ Go to event at point in its room buffer: ~RET~
++ Write reply to event at point (shows the event in its room while writing): ~S-<return>~
++ Display next batch of matches: ~+~
++ Search again: ~g~
 
 ** Tips
 
@@ -299,7 +308,9 @@ Ement.el doesn't support encrypted rooms natively, but it can be used transparen
 
 ** 0.18-pre
 
-Nothing new yet.
+*Additions*
+
++ Command ~ement-search~, which searches the messages in all joined rooms.  Unlike ~ement-room-occur~, which filters the events a room buffer has already retrieved, the search is made by the server, across each room's whole history.  Results are shown newest-first, labeled with their rooms, in a buffer like the notifications one.
 
 ** 0.17
 
