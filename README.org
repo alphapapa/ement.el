@@ -308,7 +308,9 @@ Ement.el doesn't support encrypted rooms natively, but it can be used transparen
 
 ** 0.18-pre
 
-Nothing new yet.
+*Additions*
+
++ Command ~ement-search~, which searches the messages in all joined rooms.  Unlike ~ement-room-occur~, which filters the events a room buffer has already retrieved, the search is made by the server, across each room's whole history.  Results are shown newest-first, labeled with their rooms, in a buffer like the notifications one.
 
 ** 0.17
 
