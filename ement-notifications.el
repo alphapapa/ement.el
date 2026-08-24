@@ -197,8 +197,19 @@ to `ement-api', which see."
 ;;;; Functions
 
 (cl-defun ement-notifications-log-to-buffer (session notification &key (buffer-name "*Ement Notifications*"))
-  "Log EVENT in ROOM on SESSION to \"*Ement NOTIFICATIONS*\" buffer."
-  (with-demoted-errors "ement-notifications-log-to-buffer: %S"
+  "Log NOTIFICATION on SESSION to buffer named BUFFER-NAME."
+  (pcase-let (((cl-struct ement-notification room-id event) notification))
+    (ement-notifications-log-event-to-buffer session room-id event
+                                             :buffer-name buffer-name)))
+
+(cl-defun ement-notifications-log-event-to-buffer
+    (session room-id event &key (buffer-name "*Ement Notifications*"))
+  "Log EVENT in room ROOM-ID on SESSION to buffer named BUFFER-NAME.
+The buffer is made in `ement-notifications-mode' if it does not exist.
+EVENT is displayed with the name of its room, and with the session, room,
+and event applied as text properties, so commands like
+`ement-notifications-jump' work on it."
+  (with-demoted-errors "ement-notifications-log-event-to-buffer: %S"
     (with-current-buffer (ement-notifications--log-buffer :name buffer-name)
       (save-window-excursion
         (when-let ((buffer-window (get-buffer-window (current-buffer))))
@@ -206,11 +217,10 @@ to `ement-api', which see."
           (select-window buffer-window))
         ;; TODO: Use the :readp slot to mark unread events.
         (save-mark-and-excursion
-          (pcase-let* (((cl-struct ement-notification room-id event) notification)
-                       (ement-session session)
+          (pcase-let* ((ement-session session)
                        (ement-room (or (cl-find room-id (ement-session-rooms session)
                                                 :key #'ement-room-id :test #'equal)
-                                       (error "ement-notifications-log-to-buffer: Can't find room <%s>; discarding notification" room-id)))
+                                       (error "ement-notifications-log-event-to-buffer: Can't find room <%s>; discarding event" room-id)))
                        (ement-room-sender-in-left-margin nil)
                        (ement-room-message-format-spec "%o%O »%W %S> %B%R%t")
                        (new-node (ement-room--insert-event event))
