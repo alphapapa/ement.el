@@ -299,7 +299,9 @@ Ement.el doesn't support encrypted rooms natively, but it can be used transparen
 
 ** 0.18-pre
 
-Nothing new yet.
+*Fixes*
+
++ User mention detection respects explicit ~m.mentions~ and avoids matching names inside words or HTML markup.
 
 ** 0.17
 

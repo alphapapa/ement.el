@@ -4239,21 +4239,29 @@ HTML is rendered to Emacs text using `shr-insert-document'."
     (string-trim (buffer-substring (point) (point-max)))))
 
 (cl-defun ement-room--event-mentions-user-p (event user &optional (room ement-room))
-  "Return non-nil if EVENT in ROOM mentions USER."
+  "Return non-nil if EVENT in ROOM mentions USER.
+When present, use the explicit m.mentions user IDs.  Otherwise,
+match non-empty names at word boundaries in the plain-text body."
   (pcase-let* (((cl-struct ement-event content) event)
-               ((map body formatted_body) content)
-               (body (or formatted_body body)))
-    ;; FIXME: `ement--user-displayname-in' may not be returning the right result for the
-    ;; local user, so test the displayname slot too.  (But even that may be nil sometimes?
-    ;; Something needs to be fixed...)
-    ;; HACK: So we use the username slot, which was created just for this, for now.
-    (when body
-      (cl-macrolet ((matches-body-p
-                      (form) `(when-let ((string ,form))
-                                (string-match-p (regexp-quote string) body))))
-        (or (matches-body-p (ement-user-username user))
-            (matches-body-p (ement--user-displayname-in room user))
-            (matches-body-p (ement-user-id user)))))))
+               ((map body) content))
+    (if (assq 'm.mentions content)
+        ;; An empty mentions object explicitly means no users were mentioned.
+        (seq-contains-p (map-nested-elt content '(m.mentions user_ids))
+                        (ement-user-id user))
+      ;; Do not search formatted_body: tag names and attributes are not mentions.
+      (when (stringp body)
+        (cl-labels ((matches-body-p (string)
+                      (when (and (stringp string) (not (string-empty-p string)))
+                        (string-match-p
+                         (rx (or bos (not (any alnum "_")))
+                             (literal string)
+                             (or eos (not (any alnum "_"))))
+                         body))))
+          ;; Keep the username fallback for older events, but do not match it
+          ;; inside words (e.g. username "i" in "This is fine").
+          (or (matches-body-p (ement-user-username user))
+              (matches-body-p (ement--user-displayname-in room user))
+              (matches-body-p (ement-user-id user))))))))
 
 (defun ement-room--linkify-urls (string)
   "Return STRING with URLs in it made clickable."

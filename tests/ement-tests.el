@@ -27,6 +27,7 @@
 (require 'map)
 
 (require 'ement-lib)
+(require 'ement-room)
 
 ;;;; Tests
 
@@ -52,6 +53,47 @@
                    "Hello, <a href=\"https://matrix.to/#/@foo:matrix.org\">foo</a>."))
     (should (equal (ement--format-body-mentions "Hello, @foo:matrix.org, how are you?" room)
                    "Hello, <a href=\"https://matrix.to/#/@foo:matrix.org\">foo</a>, how are you?"))))
+
+
+(ert-deftest ement-user-mentions-respect-structured-mentions ()
+  (let ((user (make-ement-user :id "@i:example.org" :username "i")))
+    (dolist (case '((((body . "Hello")
+                     (m.mentions (user_ids . ["@i:example.org"]))) . t)
+                   (((body . "@i:example.org") (m.mentions)) . nil)
+                   (((body . "@i:example.org")
+                     (m.mentions (user_ids . ["@other:example.org"]))) . nil)
+                   (((m.mentions (user_ids . ["@i:example.org"]))) . t)))
+      (should (eq (not (null (ement-room--event-mentions-user-p
+                             (make-ement-event :content (car case)) user nil)))
+                  (cdr case))))))
+
+(ert-deftest ement-user-mentions-do-not-match-inside-words ()
+  (let ((user (make-ement-user :id "@i:example.org" :username "i")))
+    (cl-letf (((symbol-function 'ement--user-displayname-in)
+               (lambda (_room _user) "Alice")))
+      (dolist (case '(("This is fine" . nil)
+                     ("malice" . nil)
+                     ("Hello, Alice!" . t)
+                     ("i: hello" . t)
+                     ("Hello @i:example.org!" . t)))
+        (should (eq (not (null (ement-room--event-mentions-user-p
+                               (make-ement-event :content `((body . ,(car case))))
+                               user nil)))
+                    (cdr case)))))))
+
+(ert-deftest ement-user-mentions-ignore-empty-names-and-html-markup ()
+  (let ((user (make-ement-user :id "@i:example.org" :username "")))
+    (cl-letf (((symbol-function 'ement--user-displayname-in)
+               (lambda (_room _user) "")))
+      (should-not (ement-room--event-mentions-user-p
+                   (make-ement-event :content '((body . "Hello"))) user nil))))
+  (let ((user (make-ement-user :id "@i:example.org" :username "i")))
+    (cl-letf (((symbol-function 'ement--user-displayname-in)
+               (lambda (_room _user) "@i:example.org")))
+      (should-not (ement-room--event-mentions-user-p
+                   (make-ement-event :content '((body . "Hello")
+                                               (formatted_body . "<i>Hello</i>")))
+                   user nil)))))
 
 (provide 'ement-tests)
 
