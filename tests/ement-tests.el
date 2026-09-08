@@ -27,6 +27,7 @@
 (require 'map)
 
 (require 'ement-lib)
+(require 'ement-room-list)
 
 ;;;; Tests
 
@@ -52,6 +53,19 @@
                    "Hello, <a href=\"https://matrix.to/#/@foo:matrix.org\">foo</a>."))
     (should (equal (ement--format-body-mentions "Hello, @foo:matrix.org, how are you?" room)
                    "Hello, <a href=\"https://matrix.to/#/@foo:matrix.org\">foo</a>, how are you?"))))
+
+(ert-deftest ement-unread-column-accepts-omitted-counters ()
+  (dolist (case '((nil . "")
+                  (((notification_count . 6)) . "6:0")
+                  (((highlight_count . 2)) . "0:2")
+                  (((notification_count . 3) (highlight_count . 1)) . "3:1")
+                  (((notification_count . 0) (highlight_count . 0)) . "")))
+    (should
+     (equal (substring-no-properties
+             (ement-room-list-column-format-unread
+              (vector (make-ement-room :unread-notifications (car case)) nil)
+              nil))
+            (cdr case)))))
 
 (provide 'ement-tests)
 

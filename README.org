@@ -299,7 +299,9 @@ Ement.el doesn't support encrypted rooms natively, but it can be used transparen
 
 ** 0.18-pre
 
-Nothing new yet.
+*Fixes*
+
++ Room list rendering when a homeserver omits an unread notification or highlight count.
 
 ** 0.17
 
