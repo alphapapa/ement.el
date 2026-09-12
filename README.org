@@ -112,6 +112,22 @@ One might also use systems like [[https://github.com/progfolio/elpaca][Elpaca]] 
 
 Ement.el is intended to be installed with Emacs's package system, which will ensure that the required autoloads are generated, etc.  If you choose to install it manually, you're on your own.
 
+* Notification rules
+
+Desktop notifications and the notification log follow the account's Matrix
+=m.push_rules=.  The first enabled matching rule supplies the actions, in
+=override=, =content=, =room=, =sender=, =underride= order.  A matching rule
+with empty actions suppresses notification; it does not fall through.
+Mentions and frame urgency follow the =highlight= action tweak.  Initial
+sync and historical pagination do not emit live notifications.
+
+Room unread counters and the existence of a room buffer are not evidence
+that an individual event should notify.  The old predicate functions remain
+available for users who deliberately customize the notification hooks.
+Until account push rules have arrived, notification defaults stay quiet.
+The evaluator uses the currently known room state and joined-member summary;
+it does not fetch historical room state or encrypted event plaintext.
+
 * Usage
 :PROPERTIES:
 :TOC:      :include descendants :depth 1

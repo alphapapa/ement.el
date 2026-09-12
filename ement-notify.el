@@ -32,6 +32,7 @@
 
 (require 'ement-lib)
 (require 'ement-room)
+(require 'ement-push)
 
 (eval-when-compile
   (require 'ement-structs))
@@ -55,7 +56,7 @@
   :group 'ement)
 
 (defcustom ement-notify-ignore-predicates
-  '(ement-notify--event-not-message-p ement-notify--event-from-session-user-p)
+  '(ement-notify--event-from-session-user-p)
   "Display notification if none of these return non-nil for an event.
 Each predicate is called with three arguments: the event, the
 room, and the session (each the respective struct)."
@@ -64,47 +65,43 @@ room, and the session (each the respective struct)."
                          (function :tag "Custom predicate"))))
 
 (defcustom ement-notify-log-predicates
-  '(ement-notify--event-mentions-session-user-p
-    ement-notify--event-mentions-room-p
-    ement-notify--room-buffer-live-p
-    ement-notify--room-unread-p)
+  '(ement-notify--push-notify-p)
   "Predicates to determine whether to log an event to the notifications buffer.
 If one of these returns non-nil for an event, the event is logged."
   :type 'hook
-  :options '(ement-notify--event-mentions-session-user-p
+  :options '(ement-notify--push-notify-p
+             ement-notify--event-mentions-session-user-p
              ement-notify--event-mentions-room-p
              ement-notify--room-buffer-live-p
              ement-notify--room-unread-p))
 
 (defcustom ement-notify-mark-frame-urgent-predicates
-  '(ement-notify--event-mentions-session-user-p
-    ement-notify--event-mentions-room-p)
+  '(ement-notify--push-highlight-p)
   "Predicates to determine whether to mark a frame as urgent.
 If one of these returns non-nil for an event, the frame that most
 recently showed the event's room's buffer is marked
 urgent.  (Only works on X, not other GUI platforms.)"
   :type 'hook
-  :options '(ement-notify--event-mentions-session-user-p
+  :options '(ement-notify--push-highlight-p
+             ement-notify--event-mentions-session-user-p
              ement-notify--event-mentions-room-p))
 
 (defcustom ement-notify-mention-predicates
-  '(ement-notify--event-mentions-session-user-p
-    ement-notify--event-mentions-room-p)
+  '(ement-notify--push-highlight-p)
   "Predicates to determine whether to log an event to the mentions buffer.
 If one of these returns non-nil for an event, the event is logged."
   :type 'hook
-  :options '(ement-notify--event-mentions-session-user-p
+  :options '(ement-notify--push-highlight-p
+             ement-notify--event-mentions-session-user-p
              ement-notify--event-mentions-room-p))
 
 (defcustom ement-notify-notification-predicates
-  '(ement-notify--event-mentions-session-user-p
-    ement-notify--event-mentions-room-p
-    ement-notify--room-buffer-live-p
-    ement-notify--room-unread-p)
+  '(ement-notify--push-notify-p)
   "Predicates to determine whether to send a desktop notification.
 If one of these returns non-nil for an event, the notification is sent."
   :type 'hook
-  :options '(ement-notify--event-mentions-session-user-p
+  :options '(ement-notify--push-notify-p
+             ement-notify--event-mentions-session-user-p
              ement-notify--event-mentions-room-p
              ement-notify--room-buffer-live-p
              ement-notify--room-unread-p))
@@ -194,6 +191,14 @@ Does not do anything if session hasn't finished initial sync."
         (ement-notify--log-to-buffer event room session :buffer-name "*Ement Mentions*"))
       (when (run-hook-with-args-until-success 'ement-notify-mark-frame-urgent-predicates event room session)
         (ement-notify--mark-frame-urgent event room session)))))
+
+(defun ement-notify--push-notify-p (event room session)
+  "Return non-nil if EVENT in ROOM on SESSION matches a notify push rule."
+  (ement-push-notify-p (ement-push-actions event room session)))
+
+(defun ement-notify--push-highlight-p (event room session)
+  "Return non-nil if EVENT in ROOM on SESSION matches a highlight push rule."
+  (ement-push-highlight-p (ement-push-actions event room session)))
 
 (defun ement-notify--mark-frame-urgent (_event room _session)
   "Mark frame showing ROOM's buffer as urgent.
